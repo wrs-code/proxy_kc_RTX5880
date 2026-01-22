@@ -1,0 +1,641 @@
+#!/bin/bash
+
+# 颜色定义
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+# 配置
+CONFIG_DIR="/etc/sing-box"
+BACKUP_DIR="$HOME/wrs/proxy"
+BASHRC="$HOME/.bashrc"
+
+# 获取最新的配置文件 (按版本号排序)
+get_latest_config() {
+    # 查找所有 config-japan-lowrate*.json 文件，按版本号排序
+    local latest=$(ls -v "$BACKUP_DIR"/config-japan-lowrate*.json 2>/dev/null | tail -1)
+    if [ -z "$latest" ]; then
+        # 回退到 rule-mode-config.json
+        latest="$BACKUP_DIR/rule-mode-config.json"
+    fi
+    echo "$latest"
+}
+
+# 显示可用的配置文件
+list_config_files() {
+    echo -e "\n${YELLOW}可用的配置文件:${NC}"
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    local i=1
+    for f in "$BACKUP_DIR"/config-japan-lowrate*.json "$BACKUP_DIR"/rule-mode-config.json; do
+        if [ -f "$f" ]; then
+            local basename=$(basename "$f")
+            local current=""
+            # 检查是否是当前使用的配置
+            if diff -q "$f" "$CONFIG_DIR/config.json" > /dev/null 2>&1; then
+                current="${GREEN} ← 当前使用${NC}"
+            fi
+            echo -e "  $i) $basename$current"
+            ((i++))
+        fi
+    done
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    
+    local latest=$(get_latest_config)
+    echo -e "${GREEN}最新版本: $(basename "$latest")${NC}"
+}
+
+# 应用最新配置
+apply_latest_config() {
+    local latest=$(get_latest_config)
+    
+    if [ ! -f "$latest" ]; then
+        echo -e "${RED}错误: 未找到配置文件${NC}"
+        return 1
+    fi
+    
+    echo -e "\n${YELLOW}正在应用最新配置: $(basename "$latest")${NC}"
+    
+    # 备份当前配置
+    sudo cp "$CONFIG_DIR/config.json" "$CONFIG_DIR/config.json.backup.$(date +%Y%m%d_%H%M%S)"
+    
+    # 应用新配置
+    sudo cp "$latest" "$CONFIG_DIR/config.json"
+    
+    # 重启服务
+    echo -e "${YELLOW}重启 sing-box 服务...${NC}"
+    sudo systemctl restart sing-box
+    sleep 2
+    
+    if systemctl is-active --quiet sing-box; then
+        echo -e "${GREEN}✓ 配置已更新并生效${NC}"
+        echo -e "${GREEN}  当前使用: $(basename "$latest")${NC}"
+    else
+        echo -e "${RED}✗ 服务启动失败，请查看日志${NC}"
+        sudo journalctl -u sing-box -n 20 --no-pager
+        return 1
+    fi
+}
+
+# 选择并应用配置文件
+select_config() {
+    echo -e "\n${YELLOW}选择配置文件:${NC}"
+    local files=()
+    for f in "$BACKUP_DIR"/config-japan-lowrate*.json "$BACKUP_DIR"/rule-mode-config.json; do
+        if [ -f "$f" ]; then
+            files+=("$f")
+        fi
+    done
+    
+    if [ ${#files[@]} -eq 0 ]; then
+        echo -e "${RED}错误: 未找到配置文件${NC}"
+        return 1
+    fi
+    
+    local i=1
+    for f in "${files[@]}"; do
+        echo "  $i) $(basename "$f")"
+        ((i++))
+    done
+    echo "  0) 取消"
+    
+    echo -e -n "${GREEN}输入选项: ${NC}"
+    read -r choice
+    
+    if [ "$choice" = "0" ]; then
+        return 0
+    fi
+    
+    if [ "$choice" -ge 1 ] && [ "$choice" -le ${#files[@]} ]; then
+        local selected="${files[$((choice-1))]}"
+        echo -e "\n${YELLOW}正在应用配置: $(basename "$selected")${NC}"
+        
+        sudo cp "$CONFIG_DIR/config.json" "$CONFIG_DIR/config.json.backup.$(date +%Y%m%d_%H%M%S)"
+        sudo cp "$selected" "$CONFIG_DIR/config.json"
+        
+        echo -e "${YELLOW}重启 sing-box 服务...${NC}"
+        sudo systemctl restart sing-box
+        sleep 2
+        
+        if systemctl is-active --quiet sing-box; then
+            echo -e "${GREEN}✓ 配置已应用: $(basename "$selected")${NC}"
+        else
+            echo -e "${RED}✗ 服务启动失败${NC}"
+            sudo journalctl -u sing-box -n 20 --no-pager
+        fi
+    else
+        echo -e "${RED}无效选项${NC}"
+    fi
+}
+
+echo -e "${GREEN}========================================${NC}"
+echo -e "${GREEN}   代理管理脚本 (增强版)${NC}"
+echo -e "${GREEN}========================================${NC}"
+
+# ============ Sing-box 服务管理 ============
+
+# 检查 sing-box 服务状态
+check_service() {
+    if systemctl is-active --quiet sing-box; then
+        echo -e "${GREEN}✓ sing-box 服务运行中${NC}"
+        return 0
+    else
+        echo -e "${RED}✗ sing-box 服务未运行${NC}"
+        return 1
+    fi
+}
+
+# 启动代理服务
+start_service() {
+    echo -e "\n${YELLOW}正在启动 sing-box 服务...${NC}"
+    sudo systemctl start sing-box
+    sleep 2
+
+    if check_service; then
+        echo -e "${GREEN}sing-box 启动成功！${NC}"
+    else
+        echo -e "${RED}sing-box 启动失败！${NC}"
+        sudo journalctl -u sing-box -n 20 --no-pager
+        exit 1
+    fi
+}
+
+# 停止代理服务
+stop_service() {
+    echo -e "\n${YELLOW}正在停止 sing-box 服务...${NC}"
+    sudo systemctl stop sing-box
+    echo -e "${GREEN}sing-box 已停止${NC}"
+}
+
+# 重启代理服务
+restart_service() {
+    echo -e "\n${YELLOW}正在重启 sing-box 服务...${NC}"
+    sudo systemctl restart sing-box
+    sleep 2
+
+    if check_service; then
+        echo -e "${GREEN}sing-box 重启成功！${NC}"
+    else
+        echo -e "${RED}sing-box 重启失败！${NC}"
+        exit 1
+    fi
+}
+
+# 查看服务状态
+view_service_status() {
+    echo -e "\n${YELLOW}sing-box 服务状态:${NC}"
+    sudo systemctl status sing-box --no-pager -l
+}
+
+# 查看日志
+view_logs() {
+    echo -e "\n${YELLOW}查看最近日志 (Ctrl+C 退出):${NC}"
+    sudo journalctl -u sing-box -f
+}
+
+# ============ 临时代理环境变量管理 ============
+
+# 显示当前代理状态
+show_proxy_status() {
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    if [ -n "$http_proxy" ]; then
+        echo -e "${GREEN}✓ 当前 Shell 代理已启用${NC}: $http_proxy"
+    else
+        echo -e "${YELLOW}✗ 当前 Shell 代理已禁用${NC}"
+    fi
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+}
+
+# 临时启用代理 (仅当前 shell)
+proxy_on() {
+    export http_proxy=http://127.0.0.1:12334
+    export https_proxy=http://127.0.0.1:12334
+    export all_proxy=socks5://127.0.0.1:12334
+    export no_proxy=localhost,127.0.0.1,192.168.0.0/16,10.0.0.0/8,*.local
+    echo -e "${GREEN}✓ 当前 Shell 代理已启用${NC}"
+    echo "  http_proxy=$http_proxy"
+    echo "  https_proxy=$https_proxy"
+    echo "  all_proxy=$all_proxy"
+}
+
+# 临时禁用代理 (仅当前 shell)
+proxy_off() {
+    unset http_proxy
+    unset https_proxy
+    unset all_proxy
+    echo -e "${YELLOW}✓ 当前 Shell 代理已禁用${NC}"
+}
+
+# ============ 全局代理管理 (修改 bashrc) ============
+
+# 检查全局代理状态
+check_global_proxy() {
+    if grep -q "^export http_proxy=http://127.0.0.1:12334" "$BASHRC" 2>/dev/null; then
+        echo -e "${GREEN}✓ 全局代理已启用 (bashrc 中已配置)${NC}"
+        return 0
+    elif grep -q "^#export http_proxy=http://127.0.0.1:12334" "$BASHRC" 2>/dev/null; then
+        echo -e "${YELLOW}✗ 全局代理已禁用 (bashrc 中已注释)${NC}"
+        return 1
+    else
+        echo -e "${YELLOW}⚠ bashrc 中未找到代理配置${NC}"
+        return 2
+    fi
+}
+
+# 全局启用代理 (修改 bashrc)
+enable_global_proxy() {
+    echo -e "\n${YELLOW}正在全局启用代理...${NC}"
+
+    # 备份 bashrc
+    cp "$BASHRC" "${BASHRC}.backup.$(date +%Y%m%d_%H%M%S)"
+
+    # 取消注释代理配置
+    sed -i 's/^#export http_proxy=http:\/\/127\.0\.0\.1:12334/export http_proxy=http:\/\/127.0.0.1:12334/' "$BASHRC"
+    sed -i 's/^#export https_proxy=http:\/\/127\.0\.0\.1:12334/export https_proxy=http:\/\/127.0.0.1:12334/' "$BASHRC"
+    sed -i 's/^#export all_proxy=socks5:\/\/127\.0\.0\.1:12334/export all_proxy=socks5:\/\/127.0.0.1:12334/' "$BASHRC"
+    sed -i 's/^#export no_proxy=/export no_proxy=/' "$BASHRC"
+
+    echo -e "${GREEN}✓ 全局代理已启用${NC}"
+    echo -e "${YELLOW}提示: 新的 shell 会话将自动启用代理${NC}"
+    echo -e "${YELLOW}提示: 当前 shell 需要执行 'source ~/.bashrc' 或重新打开终端${NC}"
+}
+
+# 全局禁用代理 (修改 bashrc)
+disable_global_proxy() {
+    echo -e "\n${YELLOW}正在全局禁用代理...${NC}"
+
+    # 备份 bashrc
+    cp "$BASHRC" "${BASHRC}.backup.$(date +%Y%m%d_%H%M%S)"
+
+    # 注释掉代理配置
+    sed -i 's/^export http_proxy=http:\/\/127\.0\.0\.1:12334/#export http_proxy=http:\/\/127.0.0.1:12334/' "$BASHRC"
+    sed -i 's/^export https_proxy=http:\/\/127\.0\.0\.1:12334/#export https_proxy=http:\/\/127.0.0.1:12334/' "$BASHRC"
+    sed -i 's/^export all_proxy=socks5:\/\/127\.0\.0\.1:12334/#export all_proxy=socks5:\/\/127.0.0.1:12334/' "$BASHRC"
+    sed -i 's/^export no_proxy=/#export no_proxy=/' "$BASHRC"
+
+    echo -e "${GREEN}✓ 全局代理已禁用${NC}"
+    echo -e "${YELLOW}提示: 新的 shell 会话将不会启用代理${NC}"
+    echo -e "${YELLOW}提示: 当前 shell 需要执行 'source ~/.bashrc' 或重新打开终端${NC}"
+}
+
+# ============ 代理模式切换 ============
+
+# 显示当前模式
+show_current_mode() {
+    echo -e "\n${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    if grep -q '"geosite": "cn"' "$CONFIG_DIR/config.json" 2>/dev/null; then
+        echo -e "${BLUE}当前模式: 规则代理 (Rule Mode)${NC}"
+        echo -e "  - 国内网站/IP 直连"
+        echo -e "  - 国外网站/IP 走代理"
+        echo -e "  - 广告域名拦截"
+    else
+        echo -e "${BLUE}当前模式: 全局代理 (Global Mode)${NC}"
+        echo -e "  - 所有流量走代理"
+    fi
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+}
+
+# 切换到规则模式
+switch_to_rule_mode() {
+    echo -e "\n${YELLOW}正在切换到规则模式...${NC}"
+
+    # 检查规则配置文件是否存在
+    if [ ! -f "$BACKUP_DIR/rule-mode-config.json" ]; then
+        echo -e "${RED}错误: 规则配置文件不存在${NC}"
+        return 1
+    fi
+
+    # 备份当前配置
+    sudo cp "$CONFIG_DIR/config.json" "$CONFIG_DIR/config.json.backup.$(date +%Y%m%d_%H%M%S)"
+
+    # 应用规则配置
+    sudo cp "$BACKUP_DIR/rule-mode-config.json" "$CONFIG_DIR/config.json"
+
+    # 下载 GeoIP 和 GeoSite 数据库
+    echo -e "${YELLOW}检查 GeoIP/GeoSite 数据库...${NC}"
+    sudo mkdir -p /var/lib/sing-box
+
+    # 检查文件是否已存在
+    if [ ! -f /var/lib/sing-box/geoip.db ]; then
+        echo -e "${YELLOW}下载 geoip.db...${NC}"
+        if ! sudo wget -q --show-progress -O /var/lib/sing-box/geoip.db \
+            https://github.com/SagerNet/sing-geoip/releases/latest/download/geoip.db; then
+            echo -e "${YELLOW}尝试使用镜像下载 geoip...${NC}"
+            sudo wget -q --show-progress -O /var/lib/sing-box/geoip.db \
+                https://ghproxy.com/https://github.com/SagerNet/sing-geoip/releases/latest/download/geoip.db
+        fi
+    fi
+
+    if [ ! -f /var/lib/sing-box/geosite.db ]; then
+        echo -e "${YELLOW}下载 geosite.db...${NC}"
+        if ! sudo wget -q --show-progress -O /var/lib/sing-box/geosite.db \
+            https://github.com/SagerNet/sing-geosite/releases/latest/download/geosite.db; then
+            echo -e "${YELLOW}尝试使用镜像下载 geosite...${NC}"
+            sudo wget -q --show-progress -O /var/lib/sing-box/geosite.db \
+                https://ghproxy.com/https://github.com/SagerNet/sing-geosite/releases/latest/download/geosite.db
+        fi
+    fi
+
+    # 重启服务
+    echo -e "${YELLOW}重启 sing-box 服务...${NC}"
+    sudo systemctl restart sing-box
+    sleep 2
+
+    if systemctl is-active --quiet sing-box; then
+        echo -e "${GREEN}✓ 成功切换到规则模式${NC}"
+        echo -e "${GREEN}  - 国内网站直连，国外网站走代理${NC}"
+        echo -e "${GREEN}  - 广告域名已自动拦截${NC}"
+    else
+        echo -e "${RED}✗ 切换失败，请查看日志${NC}"
+        sudo journalctl -u sing-box -n 20 --no-pager
+        return 1
+    fi
+}
+
+# 切换到全局模式
+switch_to_global_mode() {
+    echo -e "\n${YELLOW}正在切换到全局模式...${NC}"
+
+    # 检查备份是否存在
+    LATEST_BACKUP=$(ls -t "$CONFIG_DIR"/config.json.backup* 2>/dev/null | head -1)
+    if [ -z "$LATEST_BACKUP" ]; then
+        echo -e "${RED}错误: 未找到全局模式备份配置${NC}"
+        return 1
+    fi
+
+    # 恢复全局配置
+    sudo cp "$LATEST_BACKUP" "$CONFIG_DIR/config.json"
+
+    # 重启服务
+    echo -e "${YELLOW}重启 sing-box 服务...${NC}"
+    sudo systemctl restart sing-box
+    sleep 2
+
+    if systemctl is-active --quiet sing-box; then
+        echo -e "${GREEN}✓ 成功切换到全局模式${NC}"
+        echo -e "${GREEN}  - 所有流量都走代理${NC}"
+    else
+        echo -e "${RED}✗ 切换失败，请查看日志${NC}"
+        sudo journalctl -u sing-box -n 20 --no-pager
+        return 1
+    fi
+}
+
+# 查看规则统计
+show_rule_stats() {
+    echo -e "\n${YELLOW}规则模式说明:${NC}"
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "📋 分流规则:"
+    echo -e "  1. DNS 查询 → DNS 出站"
+    echo -e "  2. 广告域名 → 拦截"
+    echo -e "  3. 国内域名 (geosite:cn) → 直连"
+    echo -e "  4. 国内 IP (geoip:cn) → 直连"
+    echo -e "  5. 私有 IP → 直连"
+    echo -e "  6. 其他所有流量 → 代理"
+    echo -e "\n📊 数据库位置:"
+    echo -e "  • /var/lib/sing-box/geoip.db"
+    echo -e "  • /var/lib/sing-box/geosite.db"
+    echo -e "\n🔄 优势:"
+    echo -e "  ✓ 国内访问速度快 (直连)"
+    echo -e "  ✓ 节省代理流量"
+    echo -e "  ✓ 自动拦截广告"
+    echo -e "  ✓ 智能分流"
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+}
+
+# ============ 测试功能 ============
+
+# 测试代理连接
+test_proxy() {
+    echo -e "\n${YELLOW}测试代理连接...${NC}"
+
+    # 测试 Google
+    if curl -s -m 5 --proxy http://127.0.0.1:12334 https://www.google.com > /dev/null 2>&1; then
+        echo -e "${GREEN}✓ Google 连接成功${NC}"
+    else
+        echo -e "${RED}✗ Google 连接失败${NC}"
+    fi
+
+    # 获取当前 IP
+    echo -e "\n${YELLOW}当前出口 IP:${NC}"
+    IP=$(curl -s -m 5 --proxy http://127.0.0.1:12334 https://api.ipify.org)
+    if [ -n "$IP" ]; then
+        echo -e "${GREEN}$IP${NC}"
+    else
+        echo -e "${RED}获取 IP 失败${NC}"
+    fi
+}
+
+# 测试模式 (区分国内外)
+test_mode() {
+    echo -e "\n${YELLOW}测试当前代理模式...${NC}"
+
+    # 设置代理环境变量
+    export http_proxy=http://127.0.0.1:12334
+    export https_proxy=http://127.0.0.1:12334
+
+    # 测试国外网站
+    echo -e "\n${BLUE}测试国外网站 (Google):${NC}"
+    if curl -s -m 5 https://www.google.com > /dev/null 2>&1; then
+        FOREIGN_IP=$(curl -s -m 5 https://api.ipify.org)
+        echo -e "${GREEN}✓ 连接成功，出口IP: $FOREIGN_IP${NC}"
+    else
+        echo -e "${RED}✗ 连接失败${NC}"
+    fi
+
+    # 测试国内网站
+    echo -e "\n${BLUE}测试国内网站 (Baidu):${NC}"
+    if curl -s -m 5 https://www.baidu.com > /dev/null 2>&1; then
+        echo -e "${GREEN}✓ 连接成功${NC}"
+
+        # 检查是否直连
+        if grep -q '"geosite": "cn"' "$CONFIG_DIR/config.json" 2>/dev/null; then
+            echo -e "${GREEN}  (应该是直连)${NC}"
+        fi
+    else
+        echo -e "${RED}✗ 连接失败${NC}"
+    fi
+
+    unset http_proxy https_proxy
+}
+
+# ============ 快速启动 ============
+
+quick_start() {
+    if ! check_service; then
+        start_service
+    else
+        echo -e "${GREEN}sing-box 已在运行${NC}"
+    fi
+    proxy_on
+    test_proxy
+    echo -e "\n${GREEN}========================================${NC}"
+    echo -e "${GREEN}代理已就绪！你现在可以使用代理了${NC}"
+    echo -e "${GREEN}========================================${NC}"
+}
+
+# ============ 主菜单 ============
+
+show_menu() {
+    echo -e "\n${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${YELLOW}            主菜单${NC}"
+    echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo ""
+    echo -e "${BLUE}【服务管理】${NC}"
+    echo "  1) 启动 sing-box 服务"
+    echo "  2) 停止 sing-box 服务"
+    echo "  3) 重启 sing-box 服务"
+    echo "  4) 查看服务状态"
+    echo "  5) 查看服务日志"
+    echo ""
+    echo -e "${BLUE}【临时代理】${NC} (仅当前 Shell)"
+    echo "  6) 启用代理环境变量"
+    echo "  7) 禁用代理环境变量"
+    echo "  8) 查看代理状态"
+    echo ""
+    echo -e "${BLUE}【全局代理】${NC} (修改 bashrc，永久生效)"
+    echo "  9) 全局启用代理"
+    echo " 10) 全局禁用代理"
+    echo " 11) 查看全局代理状态"
+    echo ""
+    echo -e "${BLUE}【模式切换】${NC}"
+    echo " 12) 切换到规则模式 (国内直连)"
+    echo " 13) 切换到全局模式 (全部走代理)"
+    echo " 14) 查看当前模式"
+    echo " 15) 查看规则说明"
+    echo ""
+    echo -e "${BLUE}【配置管理】${NC}"
+    echo " 16) 应用最新配置文件"
+    echo " 17) 选择配置文件"
+    echo " 18) 查看可用配置文件"
+    echo ""
+    echo -e "${BLUE}【测试功能】${NC}"
+    echo " 19) 测试代理连接"
+    echo " 20) 测试当前模式 (区分国内外)"
+    echo ""
+    echo -e "${BLUE}【快捷操作】${NC}"
+    echo " 21) 快速启动 (启动服务+设置环境变量+测试)"
+    echo ""
+    echo "  0) 退出"
+    echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e -n "${GREEN}输入选项: ${NC}"
+}
+
+# ============ 主逻辑 ============
+
+# 无参数时显示交互式菜单
+if [ $# -eq 0 ]; then
+    check_service
+    show_current_mode
+    check_global_proxy
+    show_proxy_status
+
+    while true; do
+        show_menu
+        read -r choice
+        case $choice in
+            1) start_service ;;
+            2) stop_service ;;
+            3) restart_service ;;
+            4) view_service_status ;;
+            5) view_logs ;;
+            6) proxy_on ;;
+            7) proxy_off ;;
+            8) show_proxy_status ;;
+            9) enable_global_proxy ;;
+            10) disable_global_proxy ;;
+            11) check_global_proxy ;;
+            12) switch_to_rule_mode ;;
+            13) switch_to_global_mode ;;
+            14) show_current_mode ;;
+            15) show_rule_stats ;;
+            16) apply_latest_config ;;
+            17) select_config ;;
+            18) list_config_files ;;
+            19) test_proxy ;;
+            20) test_mode ;;
+            21) quick_start ;;
+            0) echo -e "${GREEN}再见！${NC}"; exit 0 ;;
+            *) echo -e "${RED}无效选项${NC}" ;;
+        esac
+    done
+else
+    # 支持命令行参数
+    case $1 in
+        # 服务管理
+        start) start_service ;;
+        stop) stop_service ;;
+        restart) restart_service ;;
+        status) view_service_status ;;
+        logs) view_logs ;;
+
+        # 临时代理
+        on) proxy_on ;;
+        off) proxy_off ;;
+
+        # 全局代理
+        enable) enable_global_proxy ;;
+        disable) disable_global_proxy ;;
+        global-status) check_global_proxy ;;
+
+        # 模式切换
+        rule) switch_to_rule_mode ;;
+        global) switch_to_global_mode ;;
+        mode) show_current_mode ;;
+        stats) show_rule_stats ;;
+
+        # 测试
+        test) test_proxy ;;
+        test-mode) test_mode ;;
+
+        # 配置管理
+        update) apply_latest_config ;;
+        select) select_config ;;
+        list) list_config_files ;;
+
+        # 快捷操作
+        quick) quick_start ;;
+
+        *)
+            echo "用法: $0 {命令}"
+            echo ""
+            echo "服务管理:"
+            echo "  start          - 启动 sing-box 服务"
+            echo "  stop           - 停止 sing-box 服务"
+            echo "  restart        - 重启 sing-box 服务"
+            echo "  status         - 查看服务状态"
+            echo "  logs           - 查看服务日志"
+            echo ""
+            echo "临时代理 (仅当前 Shell):"
+            echo "  on             - 启用代理环境变量"
+            echo "  off            - 禁用代理环境变量"
+            echo ""
+            echo "全局代理 (修改 bashrc):"
+            echo "  enable         - 全局启用代理"
+            echo "  disable        - 全局禁用代理"
+            echo "  global-status  - 查看全局代理状态"
+            echo ""
+            echo "模式切换:"
+            echo "  rule           - 切换到规则模式"
+            echo "  global         - 切换到全局模式"
+            echo "  mode           - 查看当前模式"
+            echo "  stats          - 查看规则说明"
+            echo ""
+            echo "配置管理:"
+            echo "  update         - 应用最新配置文件"
+            echo "  select         - 选择配置文件"
+            echo "  list           - 查看可用配置文件"
+            echo ""
+            echo "测试:"
+            echo "  test           - 测试代理连接"
+            echo "  test-mode      - 测试当前模式"
+            echo ""
+            echo "快捷操作:"
+            echo "  quick          - 快速启动"
+            echo ""
+            echo "或直接运行 $0 进入交互式菜单"
+            exit 1
+            ;;
+    esac
+fi

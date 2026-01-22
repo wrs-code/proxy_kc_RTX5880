@@ -1,0 +1,232 @@
+#!/bin/bash
+
+# 精简版代理管理脚本 - 仅荷兰节点
+# 配置文件: config.json (固定)
+
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+CONFIG_DIR="/etc/sing-box"
+LOCAL_CONFIG="$HOME/proxy/config.json"
+BASHRC="$HOME/.bashrc"
+PROXY_PORT=12334
+
+# ============ 核心函数 ============
+
+# 检查服务状态
+check_service() {
+    if systemctl is-active --quiet sing-box; then
+        echo -e "${GREEN}✓ sing-box 运行中${NC}"
+        return 0
+    else
+        echo -e "${RED}✗ sing-box 未运行${NC}"
+        return 1
+    fi
+}
+
+# 启动服务
+start_service() {
+    echo -e "${YELLOW}启动 sing-box...${NC}"
+    sudo systemctl start sing-box
+    sleep 2
+    check_service
+}
+
+# 停止服务
+stop_service() {
+    echo -e "${YELLOW}停止 sing-box...${NC}"
+    sudo systemctl stop sing-box
+    echo -e "${GREEN}✓ 已停止${NC}"
+}
+
+# 重启服务
+restart_service() {
+    echo -e "${YELLOW}重启 sing-box...${NC}"
+    sudo systemctl restart sing-box
+    sleep 2
+    check_service
+}
+
+# 应用配置
+apply_config() {
+    if [ ! -f "$LOCAL_CONFIG" ]; then
+        echo -e "${RED}错误: 配置文件不存在: $LOCAL_CONFIG${NC}"
+        return 1
+    fi
+    
+    echo -e "${YELLOW}应用配置...${NC}"
+    sudo cp "$LOCAL_CONFIG" "$CONFIG_DIR/config.json"
+    restart_service
+}
+
+# 确保 GeoIP/GeoSite 数据库存在
+ensure_geodata() {
+    sudo mkdir -p /var/lib/sing-box
+    
+    if [ ! -f /var/lib/sing-box/geoip.db ]; then
+        echo -e "${YELLOW}下载 geoip.db...${NC}"
+        sudo wget -q --show-progress -O /var/lib/sing-box/geoip.db \
+            https://github.com/SagerNet/sing-geoip/releases/latest/download/geoip.db 2>/dev/null || \
+        sudo wget -q --show-progress -O /var/lib/sing-box/geoip.db \
+            https://ghproxy.com/https://github.com/SagerNet/sing-geoip/releases/latest/download/geoip.db
+    fi
+    
+    if [ ! -f /var/lib/sing-box/geosite.db ]; then
+        echo -e "${YELLOW}下载 geosite.db...${NC}"
+        sudo wget -q --show-progress -O /var/lib/sing-box/geosite.db \
+            https://github.com/SagerNet/sing-geosite/releases/latest/download/geosite.db 2>/dev/null || \
+        sudo wget -q --show-progress -O /var/lib/sing-box/geosite.db \
+            https://ghproxy.com/https://github.com/SagerNet/sing-geosite/releases/latest/download/geosite.db
+    fi
+}
+
+# ============ 代理环境变量 ============
+
+# 当前 Shell 启用代理
+proxy_on() {
+    export http_proxy=http://127.0.0.1:$PROXY_PORT
+    export https_proxy=http://127.0.0.1:$PROXY_PORT
+    export all_proxy=socks5://127.0.0.1:$PROXY_PORT
+    export no_proxy=localhost,127.0.0.1,192.168.0.0/16,10.0.0.0/8
+    echo -e "${GREEN}✓ 代理已启用 (当前Shell)${NC}"
+}
+
+# 当前 Shell 禁用代理
+proxy_off() {
+    unset http_proxy https_proxy all_proxy
+    echo -e "${YELLOW}✓ 代理已禁用 (当前Shell)${NC}"
+}
+
+# 显示代理状态
+show_status() {
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    check_service
+    if [ -n "$http_proxy" ]; then
+        echo -e "${GREEN}✓ Shell 代理: $http_proxy${NC}"
+    else
+        echo -e "${YELLOW}✗ Shell 代理未设置${NC}"
+    fi
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+}
+
+# 全局启用代理 (bashrc)
+enable_global() {
+    sed -i 's/^#export http_proxy=http:\/\/127\.0\.0\.1:'$PROXY_PORT'/export http_proxy=http:\/\/127.0.0.1:'$PROXY_PORT'/' "$BASHRC"
+    sed -i 's/^#export https_proxy=http:\/\/127\.0\.0\.1:'$PROXY_PORT'/export https_proxy=http:\/\/127.0.0.1:'$PROXY_PORT'/' "$BASHRC"
+    sed -i 's/^#export all_proxy=socks5:\/\/127\.0\.0\.1:'$PROXY_PORT'/export all_proxy=socks5:\/\/127.0.0.1:'$PROXY_PORT'/' "$BASHRC"
+    echo -e "${GREEN}✓ 全局代理已启用 (需重新打开终端)${NC}"
+}
+
+# 全局禁用代理 (bashrc)
+disable_global() {
+    sed -i 's/^export http_proxy=http:\/\/127\.0\.0\.1:'$PROXY_PORT'/#export http_proxy=http:\/\/127.0.0.1:'$PROXY_PORT'/' "$BASHRC"
+    sed -i 's/^export https_proxy=http:\/\/127\.0\.0\.1:'$PROXY_PORT'/#export https_proxy=http:\/\/127.0.0.1:'$PROXY_PORT'/' "$BASHRC"
+    sed -i 's/^export all_proxy=socks5:\/\/127\.0\.0\.1:'$PROXY_PORT'/#export all_proxy=socks5:\/\/127.0.0.1:'$PROXY_PORT'/' "$BASHRC"
+    echo -e "${YELLOW}✓ 全局代理已禁用 (需重新打开终端)${NC}"
+}
+
+# ============ 测试 ============
+
+test_proxy() {
+    echo -e "${YELLOW}测试代理连接...${NC}"
+    
+    if curl -s -m 5 --proxy http://127.0.0.1:$PROXY_PORT https://www.google.com > /dev/null 2>&1; then
+        echo -e "${GREEN}✓ Google 连接成功${NC}"
+    else
+        echo -e "${RED}✗ Google 连接失败${NC}"
+    fi
+    
+    IP=$(curl -s -m 5 --proxy http://127.0.0.1:$PROXY_PORT https://api.ipify.org)
+    [ -n "$IP" ] && echo -e "${GREEN}出口 IP: $IP${NC}"
+}
+
+# 快速启动
+quick_start() {
+    ensure_geodata
+    check_service || start_service
+    proxy_on
+    test_proxy
+    echo -e "${GREEN}========================================${NC}"
+    echo -e "${GREEN}  �🇵 日本代理已就绪${NC}"
+    echo -e "${GREEN}========================================${NC}"
+}
+
+# 查看日志
+view_logs() {
+    sudo journalctl -u sing-box -f
+}
+
+# ============ 菜单 ============
+
+show_menu() {
+    echo -e "\n${YELLOW}━━━━━━ �🇵 日本代理管理 ━━━━━━${NC}"
+    echo ""
+    echo -e "${BLUE}[服务]${NC}"
+    echo "  1) 启动    2) 停止    3) 重启"
+    echo "  4) 状态    5) 日志    6) 应用配置"
+    echo ""
+    echo -e "${BLUE}[代理]${NC}"
+    echo "  7) Shell启用    8) Shell禁用"
+    echo "  9) 全局启用    10) 全局禁用"
+    echo ""
+    echo -e "${BLUE}[其他]${NC}"
+    echo " 11) 测试连接   12) 快速启动"
+    echo ""
+    echo "  0) 退出"
+    echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -n "选项: "
+}
+
+# ============ 主逻辑 ============
+
+if [ $# -eq 0 ]; then
+    show_status
+    while true; do
+        show_menu
+        read -r choice
+        case $choice in
+            1) start_service ;;
+            2) stop_service ;;
+            3) restart_service ;;
+            4) show_status ;;
+            5) view_logs ;;
+            6) apply_config ;;
+            7) proxy_on ;;
+            8) proxy_off ;;
+            9) enable_global ;;
+            10) disable_global ;;
+            11) test_proxy ;;
+            12) quick_start ;;
+            0) echo -e "${GREEN}再见！${NC}"; exit 0 ;;
+            *) echo -e "${RED}无效选项${NC}" ;;
+        esac
+    done
+else
+    case $1 in
+        start) start_service ;;
+        stop) stop_service ;;
+        restart) restart_service ;;
+        status) show_status ;;
+        logs) view_logs ;;
+        apply) apply_config ;;
+        on) proxy_on ;;
+        off) proxy_off ;;
+        enable) enable_global ;;
+        disable) disable_global ;;
+        test) test_proxy ;;
+        quick) quick_start ;;
+        *)
+            echo "用法: $0 {start|stop|restart|status|logs|apply|on|off|enable|disable|test|quick}"
+            echo ""
+            echo "  start    启动服务      stop     停止服务"
+            echo "  restart  重启服务      status   查看状态"
+            echo "  logs     查看日志      apply    应用配置"
+            echo "  on       Shell启用     off      Shell禁用"
+            echo "  enable   全局启用      disable  全局禁用"
+            echo "  test     测试连接      quick    快速启动"
+            ;;
+    esac
+fi

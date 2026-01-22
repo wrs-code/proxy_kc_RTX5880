@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "Bash(mkdir:*)",
+      "Bash(chmod:*)",
+      "Bash(tree:*)",
+      "Bash(bash:*)",
+      "Bash(ls:*)",
+      "Bash(wget:*)",
+      "Bash(sudo apt-get install:*)",
+      "Bash(du:*)",
+      "Bash(wc:*)",
+      "Bash(sing-box version:*)",
+      "WebSearch",
+      "Bash(grep:*)",
+      "Bash(sing-box check:*)",
+      "Bash(for config in config-*.json)",
+      "Bash(do echo \"验证: $config\")",
+      "Bash(done)",
+      "Bash(for config in *.json)",
+      "Bash(curl:*)",
+      "Bash(for config in /home/crrc/wrs/proxy_any/configs/*.json)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

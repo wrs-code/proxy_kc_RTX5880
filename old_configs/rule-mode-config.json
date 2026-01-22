@@ -1,0 +1,216 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "dns-remote",
+        "address": "https://1.1.1.1/dns-query"
+      },
+      {
+        "tag": "dns-direct",
+        "address": "223.5.5.5",
+        "detour": "direct"
+      },
+      {
+        "tag": "dns-block",
+        "address": "rcode://success"
+      }
+    ],
+    "rules": [
+      {
+        "geosite": "cn",
+        "server": "dns-direct"
+      },
+      {
+        "geosite": "category-ads-all",
+        "server": "dns-block",
+        "disable_cache": true
+      }
+    ],
+    "final": "dns-remote",
+    "strategy": "prefer_ipv4"
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 12334,
+      "sniff": true
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "urltest",
+      "tag": "auto",
+      "outbounds": [
+        "🇺🇸美国洛杉矶-0.1",
+        "🇺🇸美国洛杉矶2-0.1",
+        "🇺🇸美国洛杉矶3-0.1",
+        "🇺🇸美国洛杉矶4-0.1",
+        "🇺🇸美国洛杉矶5-0.1",
+        "🇺🇸美国堪萨斯-0.1",
+        "🇺🇸美国1-0.1",
+        "🇺🇸美国2-0.1",
+        "🇺🇸美国3-0.1"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "5m",
+      "tolerance": 50
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶-0.1",
+      "server": "108.181.22.153",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶2-0.1",
+      "server": "108.181.23.241",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶3-0.1",
+      "server": "108.181.23.249",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶4-0.1",
+      "server": "108.181.23.255",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶5-0.1",
+      "server": "205.178.182.55",
+      "server_port": 443,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国堪萨斯-0.1",
+      "server": "108.181.23.28",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国1-0.1",
+      "server": "108.181.22.198",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国2-0.1",
+      "server": "142.171.4.59",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国3-0.1",
+      "server": "142.171.4.188",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    },
+    {
+      "type": "block",
+      "tag": "block"
+    },
+    {
+      "type": "dns",
+      "tag": "dns-out"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "protocol": "dns",
+        "outbound": "dns-out"
+      },
+      {
+        "geosite": "category-ads-all",
+        "outbound": "block"
+      },
+      {
+        "geosite": "cn",
+        "outbound": "direct"
+      },
+      {
+        "geoip": "cn",
+        "outbound": "direct"
+      },
+      {
+        "ip_cidr": [
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "127.0.0.0/8"
+        ],
+        "outbound": "direct"
+      }
+    ],
+    "final": "auto",
+    "auto_detect_interface": true
+  }
+}

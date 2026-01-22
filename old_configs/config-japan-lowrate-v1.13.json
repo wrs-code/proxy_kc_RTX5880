@@ -1,0 +1,702 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "dns-remote",
+        "address": "https://1.1.1.1/dns-query"
+      },
+      {
+        "tag": "dns-direct",
+        "address": "223.5.5.5",
+        "detour": "direct"
+      },
+      {
+        "tag": "dns-block",
+        "address": "rcode://success"
+      }
+    ],
+    "rules": [
+      {
+        "geosite": "cn",
+        "server": "dns-direct"
+      },
+      {
+        "geosite": "category-ads-all",
+        "server": "dns-block",
+        "disable_cache": true
+      }
+    ],
+    "final": "dns-remote",
+    "strategy": "prefer_ipv4"
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 12334,
+      "sniff": true
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "urltest",
+      "tag": "auto",
+      "outbounds": [
+        "🇯🇵日本专线-0.1倍率",
+        "🇯🇵日本专线2-0.1倍率",
+        "🇯🇵日本专线3-0.1倍率",
+        "🇺🇸美国洛杉矶专线-0.1倍率",
+        "🇺🇸美国洛杉矶专线2-0.1倍率",
+        "🇺🇸美国洛杉矶专线3-0.1倍率",
+        "🇺🇸美国洛杉矶专线4-0.1倍率",
+        "🇺🇸美国洛杉矶专线5-0.1倍率",
+        "🇺🇸美国堪萨斯专线1-0.1倍率",
+        "🇭🇰香港专线1-0.1倍率",
+        "🇭🇰香港专线2-0.1倍率",
+        "🇭🇰香港专线3-0.1倍率",
+        "🇭🇰香港专线4-0.1倍率",
+        "🇭🇰香港专线5-0.1倍率",
+        "🇯🇵日本移动专属1号-0.1倍率",
+        "🇯🇵日本移动专属2号-0.1倍率",
+        "🇯🇵日本移动专属3号-0.1倍率",
+        "🇯🇵日本移动专属4号-0.1倍率",
+        "🇯🇵日本移动专属5号-0.1倍率",
+        "🇯🇵日本移动专属6号-0.1倍率",
+        "🇳🇱荷兰BT下载-0.1倍率",
+        "🇳🇱荷兰2-BT下载-0.1倍率",
+        "🇺🇸美国1号-0.1倍率",
+        "🇺🇸美国2号-0.1倍率",
+        "🇺🇸美国3号-0.1倍率",
+        "🇯🇵日本1号-0.1倍率",
+        "🇯🇵日本2号-0.1倍率",
+        "🇯🇵日本3号-0.1倍率",
+        "🇯🇵日本4号-0.1倍率",
+        "🇯🇵日本5号-0.1倍率",
+        "🇯🇵日本6号-0.1倍率"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 50
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇯🇵日本专线-0.1倍率",
+      "server": "203.10.98.187",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇯🇵日本专线2-0.1倍率",
+      "server": "203.10.99.211",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇯🇵日本专线3-0.1倍率",
+      "server": "203.10.99.211",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶专线-0.1倍率",
+      "server": "108.181.22.153",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶专线2-0.1倍率",
+      "server": "108.181.23.241",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶专线3-0.1倍率",
+      "server": "108.181.23.249",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶专线4-0.1倍率",
+      "server": "108.181.23.255",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国洛杉矶专线5-0.1倍率",
+      "server": "205.178.182.55",
+      "server_port": 443,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸美国堪萨斯专线1-0.1倍率",
+      "server": "192.151.146.155",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇭🇰香港专线1-0.1倍率",
+      "server": "103.197.71.99",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇭🇰香港专线2-0.1倍率",
+      "server": "103.197.71.100",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇭🇰香港专线3-0.1倍率",
+      "server": "103.197.71.101",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇭🇰香港专线4-0.1倍率",
+      "server": "103.197.71.102",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇭🇰香港专线5-0.1倍率",
+      "server": "103.197.71.103",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本移动专属1号-0.1倍率",
+      "server": "3bd9.55dca.e048.f6-fef1f.yfjcs.com",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "osxapps.itunes.apple.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "OpOPkgvdODyl87_5Yd4gJlaSD1Bc10TVjLlzKNHx40k",
+          "short_id": "5ab35065"
+        }
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本移动专属2号-0.1倍率",
+      "server": "3bd9.55dca.e048.f6-fef1f.yfjcs.com",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "osxapps.itunes.apple.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "OpOPkgvdODyl87_5Yd4gJlaSD1Bc10TVjLlzKNHx40k",
+          "short_id": "5ab35065"
+        }
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本移动专属3号-0.1倍率",
+      "server": "3bd9.55dca.e048.f6-fef1f.yfjcs.com",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "osxapps.itunes.apple.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "OpOPkgvdODyl87_5Yd4gJlaSD1Bc10TVjLlzKNHx40k",
+          "short_id": "5ab35065"
+        }
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本移动专属4号-0.1倍率",
+      "server": "3bd9.55dca.e048.f7-fef1f.yfjcs.com",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "updates.cdn-apple.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "SMnrjqT7vDwVYRL05E6qgSFkNpEyLpyZtWMHvhHr9BM",
+          "short_id": "ab2909fe"
+        }
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本移动专属5号-0.1倍率",
+      "server": "3bd9.55dca.e048.f7-fef1f.yfjcs.com",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "updates.cdn-apple.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "SMnrjqT7vDwVYRL05E6qgSFkNpEyLpyZtWMHvhHr9BM",
+          "short_id": "ab2909fe"
+        }
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本移动专属6号-0.1倍率",
+      "server": "3bd9.55dca.e048.f7-fef1f.yfjcs.com",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "updates.cdn-apple.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "SMnrjqT7vDwVYRL05E6qgSFkNpEyLpyZtWMHvhHr9BM",
+          "short_id": "ab2909fe"
+        }
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇳🇱荷兰BT下载-0.1倍率",
+      "server": "204.10.194.78",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "9xhRQRC70QdPgNlgB1rLvT382AiRlFi_cEkCAK2BcjI",
+          "short_id": "b5e2e30a"
+        }
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇳🇱荷兰2-BT下载-0.1倍率",
+      "server": "63.141.128.173",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl1n.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/knl1",
+        "headers": {
+          "Host": "nl1n1.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇺🇸美国1号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjc-us-311.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/us1",
+        "headers": {
+          "Host": "yfjc-us-311.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇺🇸美国2号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjcus1-311.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/us2",
+        "headers": {
+          "Host": "yfjcus1-311.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇺🇸美国3号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjcus-311.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/us3",
+        "headers": {
+          "Host": "yfjcus-311.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本1号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjcjp2-312.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp2-312.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本2号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjcjp2-312.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp2-312.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本3号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjcjp2-312.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp2-312.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本4号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjcjp3-312.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp3-312.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本5号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjcjp3-312.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp3-312.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本6号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjcjp3-312.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp3-312.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    },
+    {
+      "type": "block",
+      "tag": "block"
+    },
+    {
+      "type": "dns",
+      "tag": "dns-out"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "protocol": "dns",
+        "outbound": "dns-out"
+      },
+      {
+        "geosite": "category-ads-all",
+        "outbound": "block"
+      },
+      {
+        "geosite": "cn",
+        "outbound": "direct"
+      },
+      {
+        "geoip": "cn",
+        "outbound": "direct"
+      },
+      {
+        "ip_cidr": [
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "127.0.0.0/8"
+        ],
+        "outbound": "direct"
+      }
+    ],
+    "final": "auto",
+    "auto_detect_interface": true
+  }
+}

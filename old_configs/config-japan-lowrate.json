@@ -1,0 +1,216 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "dns-remote",
+        "address": "https://1.1.1.1/dns-query"
+      },
+      {
+        "tag": "dns-direct",
+        "address": "223.5.5.5",
+        "detour": "direct"
+      },
+      {
+        "tag": "dns-block",
+        "address": "rcode://success"
+      }
+    ],
+    "rules": [
+      {
+        "geosite": "cn",
+        "server": "dns-direct"
+      },
+      {
+        "geosite": "category-ads-all",
+        "server": "dns-block",
+        "disable_cache": true
+      }
+    ],
+    "final": "dns-remote",
+    "strategy": "prefer_ipv4"
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 12334,
+      "sniff": true
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "urltest",
+      "tag": "auto",
+      "outbounds": [
+        "🇯🇵日本专线-0.1倍率",
+        "🇯🇵日本专线2-0.1倍率",
+        "🇯🇵日本专线3-0.1倍率",
+        "🇯🇵日本1号-0.1倍率",
+        "🇯🇵日本2号-0.1倍率",
+        "🇯🇵日本3号-0.1倍率"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 50
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇯🇵日本专线-0.1倍率",
+      "server": "203.10.98.187",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇯🇵日本专线2-0.1倍率",
+      "server": "203.10.98.187",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇯🇵日本专线3-0.1倍率",
+      "server": "203.10.98.187",
+      "server_port": 20000,
+      "password": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.bing.com",
+        "insecure": true
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本1号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjc-jp2-1.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp2-1.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本2号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjc-jp2-1.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp2-1.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "vless",
+      "tag": "🇯🇵日本3号-0.1倍率",
+      "server": "cf.yfjc.sbs",
+      "server_port": 443,
+      "uuid": "0d8e6fec-5574-4fd6-bf20-079794a08151",
+      "tls": {
+        "enabled": true,
+        "server_name": "yfjc-jp2-1.yfjc.sbs",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/yfjc/jp",
+        "headers": {
+          "Host": "yfjc-jp2-1.yfjc.sbs"
+        },
+        "max_early_data": 2048,
+        "early_data_header_name": "Sec-WebSocket-Protocol"
+      },
+      "packet_encoding": "xudp"
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    },
+    {
+      "type": "block",
+      "tag": "block"
+    },
+    {
+      "type": "dns",
+      "tag": "dns-out"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "protocol": "dns",
+        "outbound": "dns-out"
+      },
+      {
+        "geosite": "category-ads-all",
+        "outbound": "block"
+      },
+      {
+        "geosite": "cn",
+        "outbound": "direct"
+      },
+      {
+        "geoip": "cn",
+        "outbound": "direct"
+      },
+      {
+        "ip_cidr": [
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "127.0.0.0/8"
+        ],
+        "outbound": "direct"
+      }
+    ],
+    "final": "auto",
+    "auto_detect_interface": true
+  }
+}
